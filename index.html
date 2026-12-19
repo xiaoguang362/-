@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="分期真相——把商家说的“每期手续费 0.5%”翻译成真实年化利率，一眼看穿消费分期的真实成本。" />
+  <title>分期真相 · 消费分期真实成本计算器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">%</span>
+        <div>
+          <div class="brand-name">分期真相</div>
+          <div class="brand-sub">消费分期真实成本计算器</div>
+        </div>
+      </div>
+      <div class="topbar-note">把“每期手续费”翻译成真实年化利率</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>“每期手续费 0.5%”，<br /><span class="hl">其实一年要付 11%？</span></h1>
+      <p class="hero-desc">
+        商家最爱用“每天几毛钱”“每期只要 0.5%”来说服你分期。但手续费按<strong>全额本金</strong>收、本金却在逐月减少——
+        你真正付出的资金成本，远比你看到的高。这里把它算清楚。
+      </p>
+      <button class="preset-btn" id="presetBtn" type="button">
+        <span class="preset-icon">▸</span>
+        一键填入小林的例子（¥5999 · 12 期 · 每期 0.5%）
+      </button>
+    </section>
+
+    <section class="grid">
+      <!-- 输入区 -->
+      <div class="card input-card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <h2>填分期信息</h2>
+        </div>
+        <p class="card-tip">照着商家页面填三项就行，不用懂公式。</p>
+
+        <form id="calcForm" novalidate>
+          <div class="field">
+            <label for="principal">商品总价 / 分期本金（元）</label>
+            <div class="input-wrap">
+              <span class="prefix">¥</span>
+              <input type="number" id="principal" min="1" step="0.01" placeholder="例如 5999" />
+            </div>
+            <span class="err" id="errPrincipal"></span>
+          </div>
+
+          <div class="field">
+            <label for="periods">分多少期（月）</label>
+            <div class="input-wrap">
+              <input type="number" id="periods" min="1" max="360" step="1" placeholder="例如 12" />
+              <span class="suffix">期</span>
+            </div>
+            <span class="err" id="errPeriods"></span>
+          </div>
+
+          <div class="field">
+            <label for="feeRate">每期手续费率（%）<span class="label-hint">按全额本金收</span></label>
+            <div class="input-wrap">
+              <input type="number" id="feeRate" min="0" max="100" step="0.01" placeholder="例如 0.5" />
+              <span class="suffix">% / 期</span>
+            </div>
+            <span class="err" id="errFeeRate"></span>
+            <p class="field-note">商家说“每期手续费 0.5%”就填 0.5；说“总共收 6% 手续费”就填 6÷期数。</p>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="primary-btn">算出真实成本</button>
+            <button type="button" class="ghost-btn" id="resetBtn">清空</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 结果区 -->
+      <div class="card result-card" id="resultCard">
+        <div class="card-head">
+          <span class="step">2</span>
+          <h2>看真实成本</h2>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">◇</div>
+          <p>填好左边三项，点“算出真实成本”<br />这里会告诉你真实年化利率是多少。</p>
+        </div>
+
+        <div class="result-body" id="resultBody" hidden>
+          <div class="headline-result">
+            <div class="hl-label">真实年化利率（约）</div>
+            <div class="hl-value" id="realAnnual">--</div>
+            <div class="hl-verdict" id="verdict">--</div>
+          </div>
+
+          <div class="compare">
+            <div class="compare-row">
+              <span class="compare-label">商家让你以为的成本</span>
+              <span class="compare-num nominal" id="nominalAnnual">--</span>
+            </div>
+            <div class="bar"><div class="bar-fill nominal" id="barNominal"></div></div>
+            <div class="compare-row">
+              <span class="compare-label">你实际付出的成本</span>
+              <span class="compare-num real" id="realAnnualSmall">--</span>
+            </div>
+            <div class="bar"><div class="bar-fill real" id="barReal"></div></div>
+            <p class="compare-mouth" id="times">--</p>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="stat-label">每期要还</div>
+              <div class="stat-value" id="perPay">--</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">总手续费</div>
+              <div class="stat-value" id="totalFee">--</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">总共要还</div>
+              <div class="stat-value" id="totalPay">--</div>
+            </div>
+          </div>
+
+          <details class="detail-toggle">
+            <summary>展开每期还款明细</summary>
+            <div class="table-scroll">
+              <table class="detail-table">
+                <thead>
+                  <tr><th>期数</th><th>本金</th><th>手续费</th><th>本利合计</th></tr>
+                </thead>
+                <tbody id="detailBody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 说明区 -->
+    <section class="explain">
+      <div class="explain-col">
+        <h3>为什么“0.5%”会变成 11%？</h3>
+        <p>
+          手续费是按<strong>最初的全额本金</strong>每期收取的，可你欠的钱却在逐月变少。
+          到第 12 期，你只剩几百块本金没还，却还在按 5999 元的 0.5% 付手续费。
+          把这种“钱的实际占用”算进去，就得到真实年化利率——它才是这笔分期真正的价格。
+        </p>
+      </div>
+      <div class="explain-col">
+        <h3>这个工具不做什么</h3>
+        <ul class="no-do">
+          <li>不推销任何贷款或分期产品</li>
+          <li>不收集手机号、身份证等个人信息</li>
+          <li>不联网上传你的任何输入</li>
+          <li>不给投资建议，只算“这笔分期贵不贵”</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 记录区 -->
+    <section class="card records-card">
+      <div class="card-head">
+        <span class="step">3</span>
+        <h2>我的计算记录</h2>
+        <span class="records-hint">自动保存在本机，关掉再开还在</span>
+      </div>
+      <div class="records-actions">
+        <button type="button" class="ghost-btn small" id="saveBtn">保存当前结果</button>
+        <button type="button" class="ghost-btn small danger" id="clearBtn">清空记录</button>
+      </div>
+      <div class="empty-records" id="emptyRecords">还没有记录。算出结果后点“保存当前结果”。</div>
+      <div class="table-scroll" id="recordsWrap" hidden>
+        <table class="records-table">
+          <thead>
+            <tr><th>时间</th><th>本金</th><th>期数</th><th>每期费率</th><th>真实年化</th><th>操作</th></tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>分期真相 · 消费分期真实成本计算器　|　结果仅供比较参考，实际费用以商家合同为准。</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
